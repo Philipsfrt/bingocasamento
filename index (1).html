@@ -1,0 +1,141 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bingo do Casamento</title>
+<style>
+:root{--bg:#fcebe1;--card:#fff6f0;--pk:#b8405e;--lt:#f6d5d0;--dk:#7a1f36;--ok:#3f9b6a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#2a1b21;--card:#3a252d;--pk:#e8829b;--lt:#5a3544;--dk:#ffe3ea;--ok:#6fd0a0}}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--dk);font-family:Georgia,'Times New Roman',serif;max-width:480px;margin:auto;padding:12px}
+h1{font-style:italic;text-align:center;margin:4px 0;font-size:26px}
+.sub{text-align:center;color:var(--pk);font-size:13px;margin-bottom:10px}
+.box{background:var(--card);border:1px solid var(--pk);border-radius:14px;padding:12px;margin-bottom:12px}
+.round{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.round b{font-size:15px}.round small{display:block;color:var(--pk)}
+button{font-family:inherit;border:0;border-radius:12px;padding:12px 14px;font-size:15px;background:var(--lt);color:var(--dk);cursor:pointer}
+button.main{background:var(--pk);color:#fff;font-size:22px;width:100%;padding:16px;font-weight:bold}
+button:disabled{opacity:.4}
+.big{text-align:center}.big .l{font-size:22px;color:var(--pk);font-weight:bold;letter-spacing:2px}
+.big .n{font-size:96px;line-height:1;font-weight:bold}.big .c{font-size:13px;color:var(--pk)}
+.last{display:flex;gap:6px;justify-content:center;margin:6px 0 10px;min-height:30px}
+.last span{background:var(--lt);border-radius:16px;padding:3px 10px;font-size:14px}
+.board{display:grid;grid-template-columns:22px repeat(15,1fr);gap:2px;font-size:11px}
+.board i{font-style:normal;text-align:center;font-weight:bold;color:#fff;background:var(--pk);border-radius:4px;display:flex;align-items:center;justify-content:center}
+.board span{text-align:center;padding:4px 0;border-radius:4px;background:var(--lt);opacity:.45}
+.board span.on{background:var(--pk);color:#fff;opacity:1;font-weight:bold}
+.row2{display:flex;gap:8px;margin-top:8px}.row2 button{flex:1}
+.chk{display:flex;gap:8px}.chk input{flex:1;font-size:20px;padding:10px;border-radius:12px;border:1px solid var(--pk);background:var(--card);color:var(--dk);min-width:0;font-family:inherit}
+.res{margin-top:10px;text-align:center;font-weight:bold}.res.win{color:var(--ok)}.res.no{color:#d0455f}
+.mini{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:8px}
+.mini span{text-align:center;padding:7px 0;border-radius:6px;background:var(--lt);font-size:15px}
+.mini span.on{background:var(--pk);color:#fff;font-weight:bold}.mini span.pat{outline:2px solid var(--ok)}
+h3{margin:0 0 6px;font-size:15px}
+</style></head><body>
+<h1>🌸 Bingo do Casamento 🌸</h1><div class="sub">Pollyanna e Filipe · 19/12/26</div>
+
+<div class="box round"><div><small>Rodada <span id="rn"></span> de 4</small><b id="rp"></b></div>
+<button id="next">Próxima ›</button></div>
+
+<div class="box big"><div class="l" id="bl">—</div><div class="n" id="bn">?</div><div class="c" id="cnt"></div>
+<div class="last" id="last"></div>
+<button class="main" id="draw">Sortear número</button>
+<div class="row2"><button id="undo">↶ Desfazer</button><button id="reset">Novo jogo (zerar)</button></div></div>
+
+<div class="box"><h3>Cartelas em jogo</h3><div class="chk"><input id="ip" type="text" placeholder="ex.: 1-18, 20 ou tudo"><button id="ipb">Aplicar</button></div><div id="ipi" style="font-size:13px;margin-top:6px"></div></div>
+
+<div class="box"><h3>Conferir cartela (BINGO!)</h3>
+<div class="chk"><input id="cn" type="number" inputmode="numeric" min="1" max="25" placeholder="Nº da cartela"><button id="go">Conferir</button></div>
+<div class="res" id="res"></div><div class="mini" id="mini"></div><button class="main" id="reg" style="display:none;font-size:16px;margin-top:8px">🏆 Registrar como vencedora</button></div>
+
+<div class="box"><h3>Vencedoras</h3><label style="display:block;font-size:14px;margin:0 0 8px"><input type="checkbox" id="rep"> Permitir vencedora repetir</label><div id="elig" style="font-size:14px"></div>
+<div class="row2"><button id="tie" style="display:none">🎲 Desempatar</button><button id="unreg">Desfazer registro</button></div>
+<div id="wins" style="margin-top:8px;font-size:14px"></div></div>
+
+<div class="box"><h3>Números sorteados</h3><div class="board" id="board"></div></div>
+
+<script>
+const CARDS=[[[12, 2, 11, 8, 4], [30, 27, 26, 25, 29], [41, 40, 0, 34, 43], [51, 47, 50, 56, 53], [71, 66, 63, 62, 69]], [[8, 2, 11, 6, 9], [30, 26, 17, 23, 16], [41, 39, 0, 36, 42], [60, 58, 56, 54, 48], [68, 61, 63, 67, 69]], [[15, 2, 8, 4, 9], [25, 26, 18, 22, 28], [32, 42, 0, 37, 33], [59, 52, 54, 56, 48], [65, 62, 72, 61, 70]], [[4, 9, 15, 2, 8], [26, 28, 17, 30, 19], [41, 39, 0, 36, 38], [47, 55, 53, 60, 57], [71, 64, 72, 75, 67]], [[5, 12, 1, 13, 4], [30, 21, 27, 20, 17], [45, 41, 0, 35, 43], [56, 58, 54, 52, 57], [63, 62, 66, 71, 74]], [[9, 7, 5, 10, 8], [18, 26, 28, 29, 27], [44, 32, 0, 42, 38], [51, 59, 47, 58, 55], [63, 66, 65, 68, 73]], [[2, 1, 10, 7, 14], [28, 16, 22, 29, 19], [43, 33, 0, 41, 37], [50, 46, 57, 51, 53], [63, 62, 69, 74, 61]], [[12, 9, 4, 15, 10], [18, 27, 23, 21, 25], [35, 33, 0, 41, 37], [58, 48, 49, 47, 54], [62, 74, 72, 68, 75]], [[11, 13, 14, 4, 15], [25, 23, 16, 30, 21], [35, 43, 0, 39, 32], [52, 49, 59, 56, 50], [69, 72, 70, 74, 66]], [[8, 12, 7, 1, 4], [26, 16, 28, 29, 25], [44, 34, 0, 32, 40], [56, 51, 60, 58, 59], [66, 71, 69, 62, 73]], [[6, 11, 3, 15, 2], [19, 22, 18, 20, 26], [31, 35, 0, 41, 44], [48, 49, 58, 54, 55], [67, 74, 64, 75, 71]], [[12, 10, 3, 2, 15], [26, 23, 19, 25, 27], [34, 36, 0, 39, 44], [55, 53, 60, 46, 51], [75, 61, 62, 68, 72]], [[10, 3, 7, 14, 9], [21, 26, 22, 19, 17], [42, 44, 0, 35, 41], [50, 59, 56, 52, 53], [65, 72, 63, 70, 75]], [[1, 11, 2, 10, 4], [30, 24, 26, 27, 21], [35, 44, 0, 42, 37], [59, 52, 47, 46, 49], [72, 70, 61, 73, 69]], [[11, 5, 3, 8, 6], [20, 29, 21, 19, 25], [45, 32, 0, 38, 43], [56, 51, 48, 52, 53], [71, 65, 68, 74, 66]], [[15, 10, 11, 5, 8], [28, 22, 26, 24, 17], [34, 36, 0, 37, 38], [54, 60, 59, 47, 51], [62, 64, 69, 63, 68]], [[4, 12, 13, 1, 3], [27, 17, 18, 25, 26], [35, 43, 0, 45, 39], [56, 58, 46, 50, 53], [61, 71, 65, 62, 64]], [[2, 6, 10, 7, 3], [24, 17, 29, 21, 20], [33, 36, 0, 41, 38], [47, 59, 57, 52, 48], [71, 73, 66, 69, 75]], [[3, 2, 14, 11, 8], [19, 29, 18, 21, 17], [33, 41, 0, 44, 34], [51, 60, 54, 50, 48], [73, 62, 65, 72, 70]], [[2, 9, 3, 8, 15], [24, 23, 29, 20, 30], [36, 33, 0, 43, 32], [53, 54, 59, 52, 48], [73, 74, 63, 69, 65]], [[2, 15, 9, 11, 1], [23, 18, 24, 22, 27], [38, 33, 0, 35, 45], [56, 48, 52, 54, 53], [68, 61, 65, 64, 69]], [[6, 10, 5, 4, 12], [30, 21, 20, 28, 16], [33, 40, 0, 39, 45], [50, 60, 59, 55, 51], [65, 73, 63, 64, 62]], [[9, 7, 15, 6, 3], [25, 19, 30, 20, 21], [34, 36, 0, 32, 43], [51, 54, 47, 53, 52], [75, 69, 67, 72, 64]], [[11, 2, 10, 9, 8], [19, 18, 26, 21, 30], [34, 39, 0, 43, 32], [58, 52, 50, 56, 54], [68, 71, 66, 63, 73]], [[12, 3, 4, 7, 1], [25, 23, 16, 28, 26], [42, 39, 0, 34, 41], [51, 47, 52, 49, 57], [69, 75, 61, 65, 64]]];
+const ROUNDS=[["1 linha horizontal","row"],["2 linhas horizontais","two"],["3 linhas horizontais","three"],["Cartela cheia","full"]];
+let S={round:0,drawn:[],winners:{}},CUR=0;
+try{const s=JSON.parse(localStorage.getItem("bingo")||"null");if(s&&s.drawn){S=s;S.winners=S.winners||{};S.round=Math.min(S.round||0,3)}}catch(e){}
+const $=id=>document.getElementById(id);
+const save=()=>{try{localStorage.setItem("bingo",JSON.stringify(S))}catch(e){}};
+const L="BINGO";
+const letter=n=>L[Math.min(4,Math.floor((n-1)/15))];
+// padrões em coordenadas [coluna][linha]
+function lines(p){
+ const r=[...Array(5).keys()];
+ if(p==="row")return r.map(y=>r.map(x=>[x,y]));
+ if(p==="col")return r.map(x=>r.map(y=>[x,y]));
+ if(p==="diag")return [r.map(i=>[i,i]),r.map(i=>[i,4-i])];
+ if(p==="two"||p==="three"){const k=p==="two"?2:3,o=[];(function f(s,c){if(c.length===k){o.push(c.flatMap(y=>r.map(x=>[x,y])));return}for(let i=s;i<5;i++)f(i+1,c.concat(i))})(0,[]);return o}
+ if(p==="x")return [r.map(i=>[i,i]).concat(r.map(i=>[i,4-i]))];
+ if(p==="corners")return [[[0,0],[4,0],[0,4],[4,4]]];
+ return [r.flatMap(x=>r.map(y=>[x,y]))];
+}
+const marked=(c,x,y)=>c[x][y]===0||S.drawn.includes(c[x][y]);
+const ALL=CARDS.map((_,i)=>i+1);
+const inplay=n=>!S.inplay||S.inplay.includes(n);
+function parseIP(t){t=t.trim().toLowerCase();if(!t||t==="tudo"||t==="todas")return ALL;const s=new Set();for(const p of t.split(/[,; ]+/)){if(!p)continue;const m=p.match(/^(\d+)(?:-(\d+))?$/);if(!m)return null;const a=+m[1],b=m[2]?+m[2]:a;if(a<1||b>25||a>b)return null;for(let i=a;i<=b;i++)s.add(i)}return s.size?[...s].sort((x,y)=>x-y):null}
+function fmt(a){const o=[];for(let i=0;i<a.length;){let j=i;while(j+1<a.length&&a[j+1]===a[j]+1)j++;o.push(j>i?a[i]+"-"+a[j]:""+a[i]);i=j+1}return o.join(", ")}
+const wonBefore=n=>{if(S.repeat)return null;const r=Object.keys(S.winners).find(k=>S.winners[k]===n&&+k!==S.round);return r===undefined?null:+r+1};
+const eligible=()=>S.winners[S.round]!==undefined?[]:CARDS.map((_,i)=>i+1).filter(n=>inplay(n)&&(S.repeat||!Object.values(S.winners).includes(n))&&check(n).w);
+function check(n){
+ const c=CARDS[n-1],ls=lines(ROUNDS[S.round][1]);
+ const w=ls.find(l=>l.every(([x,y])=>marked(c,x,y)));
+ return {c,w};
+}
+function render(){
+ $("rn").textContent=S.round+1;$("rp").textContent=ROUNDS[S.round][0];
+ $("next").disabled=S.round>=3;
+ const d=S.drawn,n=d[d.length-1];
+ $("bl").textContent=n?letter(n):"—";$("bn").textContent=n||"?";
+ $("cnt").textContent=d.length+" de 75 sorteados";
+ $("last").innerHTML=d.slice(-6,-1).reverse().map(x=>`<span>${letter(x)}${x}</span>`).join("");
+ $("draw").disabled=d.length>=75;
+ let h="";
+ for(let r=0;r<5;r++){h+=`<i>${L[r]}</i>`;for(let k=1;k<=15;k++){const v=r*15+k;h+=`<span class="${d.includes(v)?"on":""}">${v}</span>`}}
+ $("board").innerHTML=h;$("reg").style.display="none";info();save();
+}
+$("draw").onclick=()=>{
+ const left=[];for(let i=1;i<=75;i++)if(!S.drawn.includes(i))left.push(i);
+ if(!left.length)return;
+ S.drawn.push(left[Math.floor(Math.random()*left.length)]);render();
+ if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}
+};
+$("undo").onclick=()=>{S.drawn.pop();render()};
+function ask(b,txt,fn){if(b.dataset.arm){clearTimeout(b._t);b.textContent=b.dataset.orig;delete b.dataset.arm;fn();return}b.dataset.orig=b.textContent;b.dataset.arm=1;b.textContent=txt;b._t=setTimeout(()=>{b.textContent=b.dataset.orig;delete b.dataset.arm},4000)}
+$("reset").onclick=()=>ask($("reset"),"Zerar tudo? Toque de novo",()=>{S={round:0,drawn:[],winners:{},repeat:S.repeat,inplay:S.inplay};$("ip").value=fmt(S.inplay||ALL);$("res").textContent="";$("mini").innerHTML="";render()});
+$("next").onclick=()=>{if(S.round<3)ask($("next"),S.winners[S.round]===undefined?"Sem vencedora! Toque p/ avançar":"Confirmar?",()=>{S.round++;$("res").textContent="";$("mini").innerHTML="";render()})};
+$("go").onclick=()=>{
+ const n=parseInt($("cn").value);
+ if(!(n>=1&&n<=25)){$("res").className="res no";$("res").textContent="Digite um número de 1 a 25";$("mini").innerHTML="";return}
+ if(!inplay(n)){$("res").className="res no";$("res").textContent=`⚪ Cartela ${n} não está em jogo`;$("mini").innerHTML="";$("reg").style.display="none";return}
+ const prev=wonBefore(n);
+ if(prev){$("res").className="res no";$("res").textContent=`🚫 Cartela ${n} já ganhou na rodada ${prev} e não concorre de novo`;$("mini").innerHTML="";$("reg").style.display="none";return}
+ const {c,w}=check(n);
+ $("reg").style.display=w&&S.winners[S.round]===undefined?"block":"none";CUR=n;$("reg").textContent=`🏆 Registrar a cartela ${n} como vencedora`;
+ $("res").className="res "+(w?"win":"no");
+ $("res").textContent=w?`✅ Cartela ${n} GANHOU (${ROUNDS[S.round][0]})!`:`❌ Cartela ${n} ainda não completou: ${ROUNDS[S.round][0]}`;
+ let h="";for(let y=0;y<5;y++)for(let x=0;x<5;x++){
+  const v=c[x][y],on=marked(c,x,y),pat=w&&w.some(([a,b])=>a===x&&b===y);
+  h+=`<span class="${on?"on":""} ${pat?"pat":""}">${v===0?"🌸":v}</span>`}
+ $("mini").innerHTML=h;
+};
+render();
+function info(){
+ $("ipi").textContent=(S.inplay?S.inplay.length:25)+" de 25 cartelas em jogo"+(S.inplay&&S.inplay.length<4&&!S.repeat?" — com menos de 4, ative \"Permitir vencedora repetir\"":"");
+ const e=eligible(),w=S.winners[S.round];
+ $("elig").textContent=w!==undefined?`Prêmio desta rodada: cartela ${w}`:e.length?`Já completaram (elegíveis): ${e.join(", ")}`:"Nenhuma cartela elegível completou ainda";
+ $("tie").style.display=e.length>1?"block":"none";
+ const l=Object.keys(S.winners).sort().map(k=>`Rodada ${+k+1}: cartela ${S.winners[k]}`);
+ $("wins").innerHTML=l.length?l.join("<br>"):"Nenhuma registrada";
+}
+$("reg").onclick=()=>{S.winners[S.round]=CUR;$("reg").style.display="none";$("res").textContent=`🏆 Cartela ${CUR} registrada como vencedora da rodada ${S.round+1}`;info();save()};
+$("tie").onclick=()=>{const e=eligible();if(e.length<2)return;$("cn").value=e[Math.floor(Math.random()*e.length)];$("go").onclick()};
+$("unreg").onclick=()=>{delete S.winners[S.round];$("res").textContent="";$("mini").innerHTML="";info();save()};
+$("ip").value=fmt(S.inplay||ALL);
+$("ipb").onclick=()=>{const r=parseIP($("ip").value);if(!r){$("ipi").textContent="Formato inválido. Ex.: 1-18, 20, 22 ou tudo";return}S.inplay=r.length===25?null:r;$("ip").value=fmt(r);$("res").textContent="";$("mini").innerHTML="";info();save()};
+$("rep").checked=!!S.repeat;
+$("rep").onchange=()=>{S.repeat=$("rep").checked;$("res").textContent="";$("mini").innerHTML="";info();save()};
+info();
+</script></body></html>
